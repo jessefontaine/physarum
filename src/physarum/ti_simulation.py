@@ -1,9 +1,12 @@
+from pathlib import Path
+from typing import Self
+
 import numpy as np
 import numpy.typing as npt
 import taichi as ti
-from numpy.random import Generator
+from numpy.random import Generator, default_rng
 
-from physarum.params import AgentParams, TrailParams
+from physarum.params import AgentParams, SimParams, TrailParams
 
 
 @ti.data_oriented
@@ -157,4 +160,33 @@ class TiAgents:
         for a in self.ys:
             y, x = self.ys[a], self.xs[a]
             trail[ti.i32(y) % self.size[0], ti.i32(x) % self.size[1]] += amount
+
+
+class TiSimulation:
+    def __init__(self, params: SimParams) -> None:
+        self.params = params
+        self.rng: Generator = default_rng(self.params.seed)
+
+        # create sub components
+        self.trail_map = TiTrailMap(self.params.size, self.params.trail)
+        self.agents = TiAgents(self.params.size, self.rng, self.params.agent)
+
+        # frame counter to keep track of states
+        self.frame: int = 0
+
+    @classmethod
+    def from_file(cls, path: str | Path) -> Self:
+        return cls(SimParams.from_toml(path))
+
+    def step(self) -> None:
+        """Advance one frame."""
+
+        # agent actions
+        self.agents.step(self.trail_map.grid)
+
+        # trail update, diffuse and decay
+        self.trail_map.step()
+
+        # track frame change
+        self.frame += 1
 
