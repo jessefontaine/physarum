@@ -3,8 +3,8 @@ import pytest
 from numpy.testing import assert_allclose
 
 from physarum.params import TrailParams
-from physarum.trail import TrailMap
 from physarum.ti_simulation import TiTrailMap
+from physarum.trail import TrailMap
 
 SIZE = (20, 30)  # non-square, so a swapped height and width shows up
 

@@ -1,8 +1,9 @@
-import taichi as ti
 import numpy as np
 import numpy.typing as npt
+import taichi as ti
+from numpy.random import Generator
 
-from physarum.params import TrailParams
+from physarum.params import AgentParams, TrailParams
 
 
 @ti.data_oriented
@@ -66,3 +67,94 @@ class TiTrailMap:
     ):
         for i, j in src:
             src[i, j] *= rate
+
+@ti.data_oriented
+class TiAgents:
+    def __init__(
+        self,
+        size: tuple[int, int],
+        rng: Generator,
+        params: AgentParams,
+    ) -> None:
+        self.size = size
+        self.params = params
+        self.rng = rng
+
+        # create the agents
+        self.ys = ti.field(ti.f32, shape=self.params.count)
+        self.xs = ti.field(ti.f32, shape=self.params.count)
+        self.heading = ti.field(ti.f32, self.params.count)
+
+        # fill them with random starting positions
+        self.ys.from_numpy(self.size[0] * self.rng.random(self.params.count, dtype=np.float32))
+        self.xs.from_numpy(self.size[1] * self.rng.random(self.params.count, dtype=np.float32))
+        self.heading.from_numpy(2 * np.pi * self.rng.random(self.params.count, dtype=np.float32))
+
+    def step(self, trail: ti.ScalarField) -> None:
+        p = self.params
+        self._sense_turn_move(trail, p.sensor_distance, p.sensor_angle, p.turn_speed, p.step_size)
+        self._deposit(trail, p.deposit_amount)
+
+    @ti.func
+    def _sense(
+        self, 
+        trail: ti.template(),
+        y: ti.f32,
+        x: ti.f32,
+        angle: ti.f32,
+        dist: ti.f32
+    ) -> ti.f32:
+
+        sy, sx = y + dist * ti.sin(angle), x + dist * ti.cos(angle)
+        return trail[ti.i32(sy) % self.size[0], ti.i32(sx) % self.size[1]]
+
+    @ti.kernel
+    def _sense_turn_move(
+        self, 
+        trail: ti.template(), 
+        dist: ti.f32, 
+        angle: ti.f32, 
+        turn: ti.f32, 
+        step: ti.f32
+    ):
+        for a in self.heading:
+
+            # select agent
+            y = self.ys[a]
+            x = self.xs[a]
+            h = self.heading[a]
+
+            # sense
+            left = self._sense(trail, y, x, h + angle, dist)
+            front = self._sense(trail, y, x, h, dist)
+            right = self._sense(trail, y, x, h - angle, dist)
+
+            # steer
+            steer = 0.0
+            if (left > front) & (left > right):
+                steer = 1.0
+            elif (right > front) & (right > left):
+                steer = -1.0
+            elif (front < left) & (front < right):
+                steer = 1.0 if ti.random() < 0.5 else -1.0
+            h = (h + steer * turn) % (2 * np.pi)
+
+            # move
+            y = (y + step * ti.sin(h)) % self.size[0]
+            x = (x + step * ti.cos(h)) % self.size[1]
+
+            # write back into fields
+            self.ys[a] = y
+            self.xs[a] = x
+            self.heading[a] = h
+
+    @ti.kernel
+    def _deposit(
+        self,
+        trail: ti.template(),
+        amount: ti.f32
+    ):
+        for a in self.ys:
+            y, x = self.ys[a], self.xs[a]
+            trail[ti.i32(y) % self.size[0], ti.i32(x) % self.size[1]] += amount
+
