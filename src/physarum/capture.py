@@ -129,7 +129,7 @@ class Recorder:
             self,
             frame: int,
             key: str,
-            value: float | int,
+            value: float,
     ) -> None:
         """Record a change in simulation parameters.
         
