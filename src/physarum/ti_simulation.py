@@ -6,6 +6,7 @@ import numpy.typing as npt
 import taichi as ti
 from numpy.random import Generator, default_rng
 
+from physarum.colormaps import lut
 from physarum.params import AgentParams, SimParams, TrailParams
 
 
@@ -190,3 +191,32 @@ class TiSimulation:
         # track frame change
         self.frame += 1
 
+
+@ti.data_oriented
+class Colorizer:
+    def __init__(self, size: tuple[int, int], cmap: str, vmax: float) -> None:
+        self.size = size
+        self.cmap = cmap
+        self.vmax = vmax
+
+        # create the fields
+        self.lut = ti.Vector.field(3, ti.f32, shape=256)
+        self.image = ti.Vector.field(3, ti.f32, shape=(self.size[1], self.size[0]))
+
+        self.set_cmap(self.cmap)
+
+    def set_cmap(self, name: str) -> None:
+        self.cmap = name
+        self.lut.from_numpy(lut(self.cmap).astype(np.float32) / 255)
+
+    def paint(self, trail: ti.ScalarField) -> None:
+        self._paint(trail, self.vmax)
+
+    @ti.kernel
+    def _paint(self, trail: ti.template(), vmax: ti.f32):
+        for i, j in trail:
+
+            # normalize/clip values
+            t = ti.math.clamp(trail[i, j] / vmax, 0.0, 1.0)
+            idx = ti.cast(ti.round(t * 255), ti.i32)
+            self.image[j, self.size[0] - 1- i] = self.lut[idx]
