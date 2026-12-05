@@ -4,6 +4,47 @@ Working notes, newest entries first. The overall plan is in [design-notes.md](de
 
 ---
 
+## 2026-12-05:
+
+**Goal:** Port the existing numpy+matplotlib implementation to use Taichi in order to render frames on the GPU.
+
+**Done:**
+- Created a new branch: `taichi-port` to work on the port, since it spans multiple files and keeps main clean.
+- Added Taichi to the environment using uv.
+- New file, `ti_simulation.py`. Started with a new class `TiTrailMap`, that mirrors the numpy class' logic, but uses Taichi's kernels. It has an additional `to_numpy()` method to get frames from the gpu to the cpu, for the recorder.
+- `benchmarks/bench_trial.py` holds a small banchmarking script to see how much of a speedup this new framework can give using the new class. On first instance it seemed significantly faster, but this was on a weaker laptop with radeon graphics. Anyways, I decided to push on.
+- Created `TiAgents` class, that implements the agents class in taichi.
+- New `TiSimulation` class that does the same orchestration as the numpy one.
+- `Colorizer` is a novel class that is made to take the trailmap on the gpu and convert it to rgb using the desired colormap, in the gpu.
+- New module file `ti_window.py` implements the running of the simulation. It started with parity to the numpy version's run function in its signature. It adds live parameter sliders as a new feature only available in the taichi version.
+- Running taichi with the recored on caused a slowdown (see notes). I added a record key that enables it if you want to capture a state. Its off by default and makes the simulation run significantly faster. To avoid jumpcuts due to starting and stopping recording within the buffer, I added a `flush()` method to the recorder, that flushes the buffer once recording is enabled.
+- The `__init__.py` needed a numpy and taichi branch. Implemented this, with a little cli to select one, but default to taichi.
+- Added keyboard controls to the simulation. With a little hint in the parameters window.
+
+**Next:**
+- Adding multiple species.
+- Adding a logger, to make debugging easier 
+- Replay feature to take recording sidecars and get to that state.
+
+**Commits:**
+- `7310652` Created Taichi trail port
+- `7c3639b` Created Taichi agents port
+- `1061cbe` ruff fixes
+- `98e4187` Created Taichi simulation port
+- `c02e75b` Added colorizer that converts the traail to RGB
+- `e2e89d6` New defaults
+- `f244bef` ti_window module that creates the window and orchestrates the simulation.
+- `9d41caa` Added flush to Recorder to clear the frame buffer.
+- `e89200f` Command line interface to pick the backend, preset and renderer options.
+- `11c75f6` Keyboard controls, pause, recording toggle and help panel in the Taichi window.
+- `8e97125` Docstrings and tests for the colorizer.
+- `006ba65` update gitignore to ignore taichi in file
+- `4e7a479` Changed default params to two files, one for taichi and one for numpy.
+- `1b6ba97` Update README.md with help from Claude
+
+**Notes:**
+- **Slowdown:** The recorder is receiving frames to buffer every step. It needs to convert to numpy (send to cpu), which is communication between the gpu and cpu every step. Instead of doing the buffer every other frame or whatever, I chose to just turn it on and off.
+
 ## 2026-11-23:
 
 **Goal:** Add feature to save simulation frames and buffer to images and gifs, with sidecars. Life cycling through colormaps and keystroke actions.
