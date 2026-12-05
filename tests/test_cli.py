@@ -12,7 +12,16 @@ def test_defaults():
     args = physarum._parse_args([])
     assert args.backend == "taichi"
     assert args.arch == "gpu"
-    assert args.preset == "presets/default_parameters.toml"
+    assert args.preset == "presets/taichi_default.toml"
+
+
+def test_numpy_backend_uses_numpy_preset():
+    assert physarum._parse_args(["--backend", "numpy"]).preset == "presets/numpy_default.toml"
+
+
+def test_explicit_preset_wins():
+    args = physarum._parse_args(["--backend", "numpy", "--preset", "p.toml"])
+    assert args.preset == "p.toml"
 
 
 def test_renderer_options_absent_unless_given():
@@ -48,4 +57,4 @@ def test_main_numpy_backend(calls):
 def test_main_taichi_backend(calls):
     physarum.main(["--arch", "cpu", "--window-px", "500"])
     assert calls["init"] == {"arch": ti.cpu}
-    assert calls["run"] == (("ti", "presets/default_parameters.toml"), {"window_px": 500})
+    assert calls["run"] == (("ti", "presets/taichi_default.toml"), {"window_px": 500})

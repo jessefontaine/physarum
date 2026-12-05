@@ -8,7 +8,7 @@ from physarum.params import AgentParams, SimParams, TrailParams
 from physarum.simulation import Simulation
 from physarum.ti_simulation import TiSimulation
 
-PRESET = Path(__file__).parents[1] / "presets" / "default_parameters.toml"
+PRESET = Path(__file__).parents[1] / "presets" / "numpy_default.toml"
 
 
 def _sim_params(count: int = 200, seed: int = 0) -> SimParams:

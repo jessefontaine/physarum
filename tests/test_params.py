@@ -80,7 +80,7 @@ def test_to_toml_overwrites_existing_file(params, tmp_path):
 
 
 def test_default_preset_loads():
-    params = SimParams.from_toml(PRESETS / "default_parameters.toml")
+    params = SimParams.from_toml(PRESETS / "numpy_default.toml")
     assert isinstance(params.trail, TrailParams)
     assert isinstance(params.agent, AgentParams)
 
