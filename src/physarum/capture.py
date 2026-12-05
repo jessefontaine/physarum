@@ -120,6 +120,10 @@ class Recorder:
             (frame, (np.clip(grid / self.vmax, 0, 1) * 255).round().astype(np.uint8))
         )
 
+    def flush(self) -> None:
+        """Flush the buffer."""
+        self._deque.clear()
+
     @property
     def frames(self) -> list[tuple[int, npt.NDArray[np.uint8]]]:
         """Framebuffer as list[tuple[int, ndarray[uint8]]]."""

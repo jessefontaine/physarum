@@ -100,3 +100,10 @@ def test_same_name_gets_suffix(params, tmp_path):
     rec = _filled(params, tmp_path)
     a, b = rec.save_png("magma"), rec.save_png("magma")
     assert a != b and a.exists() and b.exists()
+
+def test_flush_empties_buffer_but_keeps_changes(params, tmp_path):
+    rec = _filled(params, tmp_path)
+    rec.note_change(1, "trail.decay_rate", 0.9)
+    rec.flush()
+    assert rec.frames == []
+    assert len(rec.changes) == 1
