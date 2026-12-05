@@ -1,0 +1,15 @@
+grid_height = 1440
+grid_width = 2560
+seed = 1
+
+[trail]
+decay_rate = 0.95
+diffusion_rate = 0.75
+
+[agent]
+count = 5_000_000
+step_size = 1.0
+deposit_amount = 5.0
+sensor_distance = 10.0
+sensor_angle = 1.0
+turn_speed = 0.2

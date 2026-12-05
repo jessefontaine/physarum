@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=2.5.5",
     "pillow>=13.0.0",
     "scipy>=1.18.1",
+    "taichi>=1.7.4",
     "tomli-w>=1.2.0",
 ]
 license = "MIT"
@@ -27,4 +28,9 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.5",
+]
+
+[tool.pytest.ini_options]
+filterwarnings = [
+    "ignore:'locale.getdefaultlocale' is deprecated:DeprecationWarning:taichi",
 ]

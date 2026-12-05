@@ -29,3 +29,6 @@ captures/
 # Claude Code local settings
 .claude/settings.local.json
 CLAUDE.md
+
+# taichi ini file
+imgui.ini
