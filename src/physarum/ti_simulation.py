@@ -194,6 +194,28 @@ class TiSimulation:
 
 @ti.data_oriented
 class Colorizer:
+    """Map a trail field to an RGB image on the GPU.
+
+    The image is laid out for ``ti.ui.Canvas.set_image``, which indexes
+    ``[x, y]`` with ``y`` pointing up: trail row 0 ends up at the top.
+
+    Parameters
+    ----------
+    size : tuple[int, int]
+        Shape of the trail as ``(height, width)``.
+    cmap : str
+        Name of a registered matplotlib colormap.
+    vmax : float
+        Trail value that maps to the top of the colormap; higher values clip.
+
+    Attributes
+    ----------
+    lut : ti.Vector.field(3, f32), shape (256,)
+        Colormap lookup table with RGB values in ``[0, 1]``.
+    image : ti.Vector.field(3, f32), shape (width, height)
+        The painted RGB image.
+    """
+
     def __init__(self, size: tuple[int, int], cmap: str, vmax: float) -> None:
         self.size = size
         self.cmap = cmap
@@ -206,14 +228,29 @@ class Colorizer:
         self.set_cmap(self.cmap)
 
     def set_cmap(self, name: str) -> None:
+        """Load the lookup table of a colormap.
+
+        Parameters
+        ----------
+        name : str
+            Name of a registered matplotlib colormap.
+        """
         self.cmap = name
         self.lut.from_numpy(lut(self.cmap).astype(np.float32) / 255)
 
     def paint(self, trail: ti.ScalarField) -> None:
+        """Paint a trail into ``image`` using the current colormap and vmax.
+
+        Parameters
+        ----------
+        trail : ti.ScalarField, shape (height, width)
+            Trail concentrations.
+        """
         self._paint(trail, self.vmax)
 
     @ti.kernel
     def _paint(self, trail: ti.template(), vmax: ti.f32):
+        """Kernel behind `paint`; vmax is an argument so changes need no recompile."""
         for i, j in trail:
 
             # normalize/clip values
